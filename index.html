@@ -10,6 +10,7 @@
             --bg-cream: #fff9f0;
             --accent-pink: #e91e63;
             --line-green: #06C755;
+            --switch-blue: #00b0ff;
         }
 
         body {
@@ -18,7 +19,7 @@
             margin: 0;
             display: flex;
             justify-content: center;
-            padding: 20px 20px 220px 20px; /* 下部に固定エリア分の余白を確保 */
+            padding: 20px 20px 280px 20px;
         }
 
         .container {
@@ -37,7 +38,6 @@
             margin-bottom: 20px;
         }
 
-        /* ボタンのグリッド */
         .button-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -58,25 +58,32 @@
             outline: none;
         }
 
+        /* 完了時のスタイル（オレンジ） */
         .task-btn.completed {
             background-color: var(--main-orange);
             color: white;
+            opacity: 0.8; /* 少し透かして完了感を出す */
         }
 
-        .task-btn:active {
+        /* 押せなくなった時のスタイル */
+        .task-btn:disabled {
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .task-btn:active:not(:disabled) {
             transform: scale(0.95);
         }
 
-        /* 下部固定エリア */
         .footer-fixed {
             position: fixed;
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
             width: 100%;
-            max-width: 440px; /* containerより少し広くして余裕を */
-            background: linear-gradient(to top, var(--bg-cream) 80%, rgba(255,249,240,0));
-            padding: 10px 20px 20px 20px;
+            max-width: 440px;
+            background: linear-gradient(to top, var(--bg-cream) 90%, rgba(255,249,240,0));
+            padding: 10px 20px 25px 20px;
             box-sizing: border-box;
             z-index: 1000;
         }
@@ -84,7 +91,7 @@
         .total-card {
             background: white;
             border-radius: 12px;
-            padding: 15px;
+            padding: 10px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
             border: 1px solid #eee;
             margin-bottom: 12px;
@@ -104,28 +111,44 @@
         }
 
         .total-amount {
-            font-size: 36px;
+            font-size: 32px;
             font-weight: bold;
             color: var(--accent-pink);
             margin-right: 8px;
         }
 
+        .share-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
         .share-btn {
-            background-color: var(--line-green);
             color: white;
             width: 100%;
             border: none;
             border-radius: 10px;
-            padding: 16px;
-            font-size: 18px;
+            padding: 14px;
+            font-size: 15px;
             font-weight: bold;
             cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+        }
+
+        .btn-switch {
+            background-color: var(--switch-blue);
+            box-shadow: 0 4px 0 #008ccb;
+        }
+
+        .btn-money {
+            background-color: var(--line-green);
             box-shadow: 0 4px 0 #05a346;
         }
 
         .share-btn:active {
             transform: translateY(2px);
-            box-shadow: 0 2px 0 #05a346;
+            box-shadow: none;
         }
 
         .reset-link {
@@ -138,7 +161,6 @@
             margin-top: 20px;
         }
 
-        /* ポップアップ */
         #popup {
             position: fixed;
             top: 50%;
@@ -204,7 +226,11 @@
                 <span>円</span>
             </div>
         </div>
-        <button class="share-btn" onclick="shareLine()">LINEで報告する</button>
+
+        <div class="share-group">
+            <button class="share-btn btn-switch" onclick="shareLine('switch')">報告してSwitchの時間伸ばしてもらう🎮</button>
+            <button class="share-btn btn-money" onclick="shareLine('money')">報告して来月のおこづかいを楽しみに待つ💰</button>
+        </div>
     </div>
 
     <div id="popup">
@@ -221,7 +247,10 @@
 
         function addMoney(event, amount, taskName) {
             const clickedBtn = event.currentTarget;
+
+            // ★ボタンをオレンジにし、さらに「無効化（disabled）」にする
             clickedBtn.classList.add('completed');
+            clickedBtn.disabled = true;
 
             total += amount;
             lastEarned = amount;
@@ -243,12 +272,21 @@
             document.getElementById('totalDisplay').innerText = total.toLocaleString();
         }
 
-        function shareLine() {
+        function shareLine(type) {
             if(lastTask === "") {
                 alert("まずはおてつだいボタンを押してね！");
                 return;
             }
-            const message = `【おてつだい報告】\n「${lastTask}」をしたよ！\n＋${lastEarned}円ゲット！\n現在の合計：${total}円`;
+
+            let extraMessage = "";
+            if (type === 'switch') {
+                extraMessage = "Switchの時間を伸ばして欲しいな！";
+            } else {
+                extraMessage = "おこづかいもらえるの楽しみ！";
+            }
+
+            const message = `【おてつだい報告】\n「${lastTask}」をしたよ！\n＋${lastEarned}円ゲット！\n現在の合計：${total.toLocaleString()}円\n\n${extraMessage}`;
+
             const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
             window.location.href = lineUrl;
         }
@@ -263,6 +301,8 @@
                 const buttons = document.querySelectorAll('.task-btn');
                 buttons.forEach(btn => {
                     btn.classList.remove('completed');
+                    // ★リセット時はすべてのボタンを再度押せるようにする
+                    btn.disabled = false;
                 });
             }
         }
